@@ -9,8 +9,6 @@ const StraightPoint = props => (
         version="1.1"
         xmlns="http://www.w3.org/2000/svg"
     >
-        <title>straight-point</title>
-        <desc>Created with Sketch.</desc>
         <defs />
         <g
             id="Page-1"

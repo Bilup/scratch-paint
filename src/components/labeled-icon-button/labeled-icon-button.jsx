@@ -59,6 +59,7 @@ const LabeledIconButton = ({
         <Button
             className={classNames(className, styles.modEditField)}
             onClick={onClick}
+            title={title}
             {...props}
         >
             {iconElement}

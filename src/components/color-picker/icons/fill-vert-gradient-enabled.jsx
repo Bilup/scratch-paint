@@ -9,8 +9,6 @@ const FillVertGradientEnabled = props => (
         version="1.1"
         xmlns="http://www.w3.org/2000/svg"
     >
-        <title>fill-vert-gradient-enabled</title>
-        <desc>Created with Sketch.</desc>
         <defs>
             <linearGradient
                 x1="50%"

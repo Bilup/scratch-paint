@@ -9,8 +9,6 @@ const FillSolidEnabled = props => (
         version="1.1"
         xmlns="http://www.w3.org/2000/svg"
     >
-        <title>fill-solid-enabled</title>
-        <desc>Created with Sketch.</desc>
         <defs />
         <g
             id="fill-solid-enabled"

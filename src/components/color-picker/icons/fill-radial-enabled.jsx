@@ -9,8 +9,6 @@ const FillRadialEnabled = props => (
         version="1.1"
         xmlns="http://www.w3.org/2000/svg"
     >
-        <title>fill-radial-enabled</title>
-        <desc>Created with Sketch.</desc>
         <defs>
             <radialGradient
                 cx="50%"

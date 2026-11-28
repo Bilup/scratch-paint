@@ -9,8 +9,6 @@ const Caret = props => (
         version="1.1"
         xmlns="http://www.w3.org/2000/svg"
     >
-        <title>dropdown-caret</title>
-        <desc>Created with Sketch.</desc>
         <defs />
         <g
             id="Page-1"
