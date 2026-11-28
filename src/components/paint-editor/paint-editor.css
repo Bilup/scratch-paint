@@ -496,14 +496,6 @@ $short-rail: 24rem;
     height: 1.125rem;
 }
 
-.desktop-layout[dir] .viewport-controls .zoom-readout {
-    min-width: 3.25rem;
-    padding: 0 .25rem;
-    font-size: .75rem;
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-}
-
 $phone-gap: .375rem;
 $phone-control: 2.25rem;
 $phone-tool: 2.5rem;

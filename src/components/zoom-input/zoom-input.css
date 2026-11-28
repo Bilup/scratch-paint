@@ -1,0 +1,51 @@
+@import "../../css/colors.css";
+
+.zoom-input {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    box-sizing: border-box;
+    min-width: 3.25rem;
+    height: 2rem;
+    padding: 0 .25rem;
+    border-radius: .5rem;
+    color: $text-primary;
+    font-size: .75rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    cursor: text;
+}
+
+.zoom-input:hover {
+    background: $accent-soft;
+    color: $accent-text;
+}
+
+.zoom-input:focus-within {
+    background: $accent-soft;
+    color: $accent-text;
+}
+
+.field {
+    flex: 0 0 auto;
+    width: auto;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: center;
+    outline: none;
+}
+
+.field::selection {
+    background: $accent-text;
+    color: $ui-surface;
+}
+
+.suffix {
+    flex: 0 0 auto;
+    line-height: 1;
+}

@@ -40,6 +40,7 @@ import SelectMode from '../../containers/select-mode.jsx';
 import StrokeColorIndicatorComponent from '../../containers/stroke-color-indicator.jsx';
 import StrokeWidthIndicatorComponent from '../../containers/stroke-width-indicator.jsx';
 import TextMode from '../../containers/text-mode.jsx';
+import ZoomInput from '../zoom-input/zoom-input.jsx';
 
 
 import Formats, {isBitmap, isVector} from '../../lib/format';
@@ -107,15 +108,10 @@ const messages = defineMessages({
         description: 'Name of the switch between vector and bitmap costumes, read by screen readers',
         id: 'paint.paintEditor.format'
     },
-    zoomActual: {
-        defaultMessage: 'Zoom to 100%',
-        description: 'Tooltip for the zoom percentage button, which resets the zoom to actual size',
-        id: 'paint.paintEditor.zoomActual'
-    },
-    zoomActualFrom: {
-        defaultMessage: 'Zoom is {percent}%. Zoom to 100%',
-        description: 'Screen reader label for the zoom percentage button, which resets the zoom to actual size',
-        id: 'paint.paintEditor.zoomActualFrom'
+    zoomInput: {
+        defaultMessage: 'Zoom level: {percent}%. Enter a percentage and press Enter.',
+        description: 'Screen reader label for the editable zoom percentage field in the toolbar',
+        id: 'paint.paintEditor.zoomInput'
     },
     zoomIn: {
         defaultMessage: 'Zoom in',
@@ -573,14 +569,11 @@ const ZoomControls = props => {
                     />
                 </Button>
                 {props.phone ? fit : (
-                    <Button
-                        aria-label={text(messages.zoomActualFrom, {percent: props.zoomPercent})}
-                        className={classNames(styles.buttonGroupButton, styles.zoomReadout)}
-                        title={text(messages.zoomActual)}
-                        onClick={props.onZoomActual}
-                    >
-                        {`${props.zoomPercent}%`}
-                    </Button>
+                    <ZoomInput
+                        label={text(messages.zoomInput, {percent: props.zoomPercent})}
+                        percent={props.zoomPercent}
+                        onSubmit={props.onZoomToPercent}
+                    />
                 )}
                 <Button
                     aria-label={text(messages.zoomIn)}
@@ -737,7 +730,7 @@ const editorPropTypes = {
     onUndo: PropTypes.func.isRequired,
     onUpdateImage: PropTypes.func.isRequired,
     onUpdateName: PropTypes.func.isRequired,
-    onZoomActual: PropTypes.func,
+    onZoomToPercent: PropTypes.func,
     onZoomIn: PropTypes.func.isRequired,
     onZoomOut: PropTypes.func.isRequired,
     onZoomReset: PropTypes.func.isRequired,

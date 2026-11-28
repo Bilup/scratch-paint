@@ -33,6 +33,8 @@ import bindAll from 'lodash.bindall';
 window.paper = paper;
 
 const ACTUAL_SIZE_ZOOM = 0.5;
+const MIN_ZOOM_PERCENT = Math.round((OUTERMOST_ZOOM_LEVEL / ACTUAL_SIZE_ZOOM) * 100);
+const MAX_ZOOM_PERCENT = 1000;
 
 /**
  * The top-level paint editor component. See README for more details on usage.
@@ -92,10 +94,10 @@ class PaintEditor extends React.Component {
             'handleSetSelectedItems',
             'handleChangeTheme',
             'handleDismissNoiseNotice',
-            'handleZoomActual',
             'handleZoomIn',
             'handleZoomOut',
-            'handleZoomReset'
+            'handleZoomReset',
+            'handleZoomToPercent'
         ]);
         this.state = {
             canvas: null,
@@ -260,8 +262,9 @@ class PaintEditor extends React.Component {
         this.props.updateViewBounds(paper.view.matrix);
         this.handleSetSelectedItems();
     }
-    handleZoomActual () {
-        zoomOnSelection(ACTUAL_SIZE_ZOOM - paper.view.zoom);
+    handleZoomToPercent (percent) {
+        const clampedPercent = Math.min(MAX_ZOOM_PERCENT, Math.max(MIN_ZOOM_PERCENT, percent));
+        zoomOnSelection(((clampedPercent / 100) * ACTUAL_SIZE_ZOOM) - paper.view.zoom);
         this.props.updateViewBounds(paper.view.matrix);
         this.handleSetSelectedItems();
     }
@@ -390,7 +393,7 @@ class PaintEditor extends React.Component {
                 onUndo={this.props.onUndo}
                 onUpdateImage={this.props.onUpdateImage}
                 onUpdateName={this.props.onUpdateName}
-                onZoomActual={this.handleZoomActual}
+                onZoomToPercent={this.handleZoomToPercent}
                 onZoomIn={this.handleZoomIn}
                 onZoomOut={this.handleZoomOut}
                 onZoomReset={this.handleZoomReset}
