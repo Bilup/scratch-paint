@@ -76,3 +76,123 @@
     /* Make sure it appears below the transparent icon */
     z-index: 1;
 }
+
+@media not all and (max-width: 600px) {
+    .color-button {
+        width: calc(3rem + 6px);
+        height: 2.25rem;
+        box-sizing: border-box;
+        align-items: center;
+        gap: 2px;
+        padding: 2px;
+        border-radius: .625rem;
+        background: $ui-soft;
+        cursor: pointer;
+    }
+
+    .color-button:focus-visible {
+        outline: 2px solid $motion-primary;
+        outline-offset: 1px;
+    }
+
+    .color-button-swatch,
+    [dir="ltr"] .color-button-swatch,
+    [dir="rtl"] .color-button-swatch {
+        flex: 0 0 2rem;
+        width: 2rem;
+        height: 2rem;
+        box-sizing: border-box;
+        border-radius: .5rem;
+        overflow: hidden;
+    }
+
+    .color-button-arrow,
+    [dir="ltr"] .color-button-arrow,
+    [dir="rtl"] .color-button-arrow {
+        flex: 0 0 1rem;
+        width: 1rem;
+        height: 2rem;
+        border: 0;
+        color: $text-primary;
+    }
+}
+
+@media only screen and (max-width: 600px) {
+    .color-button {
+        box-sizing: border-box;
+        width: 100%;
+        height: 2.25rem;
+        align-items: center;
+        gap: .5rem;
+        padding: 0 .5rem;
+        border: 1px solid $form-border;
+        border-radius: .5rem;
+        background: $ui-background;
+        cursor: pointer;
+    }
+
+    .color-button-swatch,
+    [dir="ltr"] .color-button-swatch,
+    [dir="rtl"] .color-button-swatch {
+        flex: 0 0 1.625rem;
+        height: 1.625rem;
+        border-radius: .375rem;
+    }
+
+    .outline-swatch:after {
+        top: .4375rem;
+        left: .4375rem;
+        width: .625rem;
+        height: .625rem;
+    }
+
+    .swatch-icon {
+        width: 1.25rem;
+    }
+
+    .color-button-arrow,
+    [dir="ltr"] .color-button-arrow,
+    [dir="rtl"] .color-button-arrow {
+        display: none;
+    }
+}
+
+.color-button.mod-compact {
+    box-sizing: border-box;
+    width: 2.25rem;
+    height: 2.25rem;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 1px solid $form-border;
+    border-radius: 50%;
+    background: $ui-background;
+    cursor: pointer;
+}
+
+.mod-compact .color-button-swatch,
+[dir="ltr"] .mod-compact .color-button-swatch,
+[dir="rtl"] .mod-compact .color-button-swatch {
+    flex: 0 0 1.625rem;
+    width: 1.625rem;
+    height: 1.625rem;
+    border-radius: 50%;
+}
+
+.mod-compact .outline-swatch:after {
+    top: .4375rem;
+    left: .4375rem;
+    width: .625rem;
+    height: .625rem;
+    border-radius: 50%;
+}
+
+.mod-compact .swatch-icon {
+    width: 1.25rem;
+}
+
+.mod-compact .color-button-arrow,
+[dir="ltr"] .mod-compact .color-button-arrow,
+[dir="rtl"] .mod-compact .color-button-arrow {
+    display: none;
+}

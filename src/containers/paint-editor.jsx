@@ -22,14 +22,17 @@ import {setCustomFonts} from '../reducers/custom-fonts';
 
 import {getSelectedLeafItems} from '../helper/selection';
 import {convertToBitmap, convertToVector} from '../helper/bitmap';
-import {resizeView, resetZoom, zoomOnSelection, OUTERMOST_ZOOM_LEVEL} from '../helper/view';
+import {isViewRotated, resizeView, zoomOnSelection, zoomToFit, OUTERMOST_ZOOM_LEVEL} from '../helper/view';
 import EyeDropperTool from '../helper/tools/eye-dropper';
+import {shouldShowNoiseNotice, dismissNoiseNotice} from '../helper/canvas-noise';
 
 import Modes, {BitmapModes, VectorModes} from '../lib/modes';
 import Formats, {isBitmap, isVector} from '../lib/format';
 import bindAll from 'lodash.bindall';
 
 window.paper = paper;
+
+const ACTUAL_SIZE_ZOOM = 0.5;
 
 /**
  * The top-level paint editor component. See README for more details on usage.
@@ -88,13 +91,16 @@ class PaintEditor extends React.Component {
             'stopEyeDroppingLoop',
             'handleSetSelectedItems',
             'handleChangeTheme',
+            'handleDismissNoiseNotice',
+            'handleZoomActual',
             'handleZoomIn',
             'handleZoomOut',
             'handleZoomReset'
         ]);
         this.state = {
             canvas: null,
-            colorInfo: null
+            colorInfo: null,
+            showNoiseNotice: shouldShowNoiseNotice()
         };
         this.props.setLayout(this.props.rtl ? 'rtl' : 'ltr');
         this.props.onCustomFontsChanged(this.props.customFonts);
@@ -230,6 +236,10 @@ class PaintEditor extends React.Component {
     getEffectiveTheme () {
         return this.props.reduxTheme === 'default' ? this.props.theme : this.props.reduxTheme;
     }
+    handleDismissNoiseNotice () {
+        dismissNoiseNotice();
+        this.setState({showNoiseNotice: false});
+    }
     handleChangeTheme () {
         const newTheme = this.getEffectiveTheme() === 'light' ? 'dark' : 'light';
         this.props.setReduxTheme(newTheme === this.props.theme ? 'default' : newTheme);
@@ -250,8 +260,13 @@ class PaintEditor extends React.Component {
         this.props.updateViewBounds(paper.view.matrix);
         this.handleSetSelectedItems();
     }
+    handleZoomActual () {
+        zoomOnSelection(ACTUAL_SIZE_ZOOM - paper.view.zoom);
+        this.props.updateViewBounds(paper.view.matrix);
+        this.handleSetSelectedItems();
+    }
     handleZoomReset () {
-        resetZoom();
+        zoomToFit(isBitmap(this.props.format), window.matchMedia('(max-width: 600px)').matches);
         this.props.updateViewBounds(paper.view.matrix);
         this.handleSetSelectedItems();
     }
@@ -293,6 +308,10 @@ class PaintEditor extends React.Component {
         }
     }
     startEyeDroppingLoop () {
+        if (isViewRotated()) {
+            paper.view.rotation = 0;
+            this.straightenedForEyeDropper = true;
+        }
         this.eyeDropper = new EyeDropperTool(
             this.canvas,
             paper.project.view.bounds.width,
@@ -330,6 +349,10 @@ class PaintEditor extends React.Component {
     stopEyeDroppingLoop () {
         cancelAnimationFrame(this.animationFrameId);
         this.setState({colorInfo: null});
+        if (this.straightenedForEyeDropper) {
+            this.straightenedForEyeDropper = false;
+            this.props.updateViewBounds(paper.view.matrix);
+        }
     }
     render () {
         return (
@@ -351,17 +374,23 @@ class PaintEditor extends React.Component {
                 setTextArea={this.setTextArea}
                 textArea={this.state.textArea}
                 theme={this.getEffectiveTheme()}
+                uiTheme={this.props.theme}
                 width={this.props.width}
                 height={this.props.height}
                 zoomLevelId={this.props.zoomLevelId}
+                zoomPercent={paper.view ? Math.round((paper.view.zoom / ACTUAL_SIZE_ZOOM) * 100) : 100}
+                showNoiseNotice={this.state.showNoiseNotice}
                 onChangeTheme={this.handleChangeTheme}
+                onDismissNoiseNotice={this.handleDismissNoiseNotice}
                 onManageFonts={this.props.onManageFonts}
                 onRedo={this.props.onRedo}
+                onRestoreUndo={this.props.onRestoreUndo}
                 onSwitchToBitmap={this.props.handleSwitchToBitmap}
                 onSwitchToVector={this.props.handleSwitchToVector}
                 onUndo={this.props.onUndo}
                 onUpdateImage={this.props.onUpdateImage}
                 onUpdateName={this.props.onUpdateName}
+                onZoomActual={this.handleZoomActual}
                 onZoomIn={this.handleZoomIn}
                 onZoomOut={this.handleZoomOut}
                 onZoomReset={this.handleZoomReset}
@@ -396,6 +425,7 @@ PaintEditor.propTypes = {
     onDeactivateEyeDropper: PropTypes.func.isRequired,
     onKeyPress: PropTypes.func.isRequired,
     onRedo: PropTypes.func.isRequired,
+    onRestoreUndo: PropTypes.func,
     onUndo: PropTypes.func.isRequired,
     onUpdateImage: PropTypes.func.isRequired,
     onUpdateName: PropTypes.func.isRequired,

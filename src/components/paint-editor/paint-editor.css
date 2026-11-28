@@ -12,40 +12,12 @@
     color-scheme: dark;
 }
 
-.row {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-}
-
-.editor-container-top {
-    border-bottom: 1px dashed $ui-pane-border;
-    padding-bottom: calc(2 * $grid-unit);
-}
-
 .top-align-row {
     display: flex;
     flex-direction: row;
     height: 100%;
     padding-top: calc(5 * $grid-unit);
     min-width: 524px;
-}
-
-.row + .row {
-    margin-top: calc(2 * $grid-unit);
-}
-
-[dir="ltr"] .mod-dashed-border {
-    border-right: 1px dashed $ui-pane-border;
-    padding-right: calc(2 * $grid-unit);
-}
-
-[dir="rtl"] .mod-dashed-border {
-    border-left: 1px dashed $ui-pane-border;
-    padding-left: calc(2 * $grid-unit);
-}
-.mod-labeled-icon-height {
-    height: 2.85rem; /* for the second row so the dashed borders are equal in size */
 }
 
 $border-radius: 0.25rem;
@@ -112,18 +84,6 @@ $border-radius: 0.25rem;
     filter: brightness(1.7);
 }
 
-.mod-mode-tools {
-    margin-left: calc(2 * $grid-unit);
-}
-
-[dir="ltr"] .mod-margin-after {
-    margin-right: calc(2 * $grid-unit);
-}
-
-[dir="rtl"] .mod-margin-after {
-    margin-left: calc(2 * $grid-unit);
-}
-
 .controls-container {
     width: 100%;
     display: flex;
@@ -137,13 +97,67 @@ $border-radius: 0.25rem;
     width: 100%;
     flex-grow: 1;
     min-width: 402px; /* Leave room for the border */
-    border: 1px solid $ui-background;
+    border: 1px solid $ui-pane-border;
     border-radius: .25rem;
     position: relative;
     overflow: visible;
 }
 [theme="dark"] .canvas-container {
     border-color: $form-border;
+}
+
+.noise-notice {
+    position: absolute;
+    top: $grid-unit;
+    left: 50%;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: calc(2 * $grid-unit);
+    width: max-content;
+    max-width: calc(100% - 4 * $grid-unit);
+    padding: calc(2 * $grid-unit) $grid-unit calc(2 * $grid-unit) calc(3 * $grid-unit);
+    border-radius: $form-radius;
+    background: #fff3d6;
+    color: #6b4a00;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, .15);
+    font-size: .75rem;
+    line-height: 1.4;
+    transform: translateX(-50%);
+}
+[data-paint-theme="dark"] .noise-notice {
+    background: #3d3018;
+    color: #ffdc94;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, .4);
+}
+
+.noise-notice-icon {
+    flex-shrink: 0;
+}
+
+.noise-notice-text {
+    max-width: 32rem;
+}
+
+.noise-notice-dismiss {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    padding: 0;
+    border: none;
+    border-radius: .25rem;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+}
+.noise-notice-dismiss:hover {
+    background: rgba(0, 0, 0, .08);
+}
+[data-paint-theme="dark"] .noise-notice-dismiss:hover {
+    background: rgba(255, 255, 255, .1);
 }
 
 .mode-selector {
@@ -158,7 +172,11 @@ $border-radius: 0.25rem;
 
 .zoom-controls {
     display: flex;
-    flex-direction: row-reverse;
+    flex-direction: row;
+}
+
+.viewport-controls {
+    margin: 0;
 }
 
 .color-picker-wrapper {
@@ -179,14 +197,22 @@ $border-radius: 0.25rem;
 
 .bitmap-button {
     display: flex;
-    border-radius: 5px;
-    background-color: $motion-primary;
-    padding: calc(2 * $grid-unit);
+    min-height: 36px;
+    align-items: center;
+    border: 1px solid $ui-pane-border;
+    border-radius: 6px;
+    background-color: $ui-background;
+    padding: $grid-unit calc(2 * $grid-unit);
     line-height: 1.5rem;
-    font-size: calc(3 * $grid-unit);
-    font-weight: bold;
-    color: white;
+    font-size: .75rem;
+    font-weight: 600;
+    color: $text-primary;
     justify-content: center;
+}
+
+.bitmap-button:hover {
+    border-color: $motion-primary;
+    color: $motion-primary;
 }
 
 [dir="ltr"] .bitmap-button-icon {
@@ -195,6 +221,10 @@ $border-radius: 0.25rem;
 
 [dir="rtl"] .bitmap-button-icon {
     margin-left: calc(2 * $grid-unit);
+}
+
+.tool-strip-panel {
+    display: contents;
 }
 
 @media only screen and (max-width: $full-size-paint) {
@@ -211,6 +241,495 @@ $border-radius: 0.25rem;
         margin-right: $grid-unit;
         margin-left: $grid-unit;
     }
+}
+
+$control: 2.25rem;
+$tool: 2.5rem;
+$tool-min: 2rem;
+$one-row-header: 82rem;
+$short-rail: 24rem;
+
+.desktop-layout {
+    container: paint-editor / inline-size;
+    gap: .625rem;
+    box-sizing: border-box;
+    padding: .75rem;
+    overflow: hidden auto;
+    color: $text-primary;
+    scrollbar-width: thin;
+}
+
+.editor-container-top {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+        "main"
+        "context";
+    align-items: center;
+    gap: .5rem .75rem;
+}
+
+.header-main {
+    display: flex;
+    grid-area: main;
+    min-width: 0;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem .75rem;
+}
+
+.header-colors {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+}
+
+.header-colors > * {
+    margin: 0 !important;
+}
+
+.header-context {
+    display: flex;
+    grid-area: context;
+    min-width: 0;
+    min-height: $control;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem .75rem;
+}
+
+@container paint-editor (min-width: $one-row-header) {
+    .editor-container-top {
+        grid-template-columns: auto minmax(0, 1fr);
+        grid-template-areas: "main context";
+    }
+
+    .header-main {
+        flex-wrap: nowrap;
+    }
+}
+
+.desktop-layout .top-align-row {
+    container: paint-tools / size;
+    min-width: 0;
+    min-height: 13rem;
+    height: auto;
+    flex: 1 1 auto;
+    gap: .625rem;
+    padding-top: 0;
+}
+
+.desktop-layout .controls-container {
+    min-width: 0;
+    min-height: 0;
+    margin: 0;
+}
+
+.desktop-layout .canvas-container {
+    min-width: 12rem;
+    min-height: 8rem;
+    border-radius: .5rem;
+}
+
+.desktop-layout .mode-selector {
+    max-width: none;
+    min-height: 0;
+    flex: 0 0 auto;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 2px;
+    box-sizing: border-box;
+    width: calc($tool + 6px);
+    padding: 3px;
+    border-radius: .75rem;
+    background: $ui-soft;
+}
+
+.desktop-layout .shape-group {
+    min-height: $tool-min;
+    flex: 0 1 $tool;
+}
+
+.desktop-layout .shape-group-button {
+    width: $tool;
+    height: 100%;
+    border-radius: .5rem;
+}
+
+.desktop-layout .shape-group-button:hover {
+    background: $accent-soft;
+}
+
+.desktop-layout .shape-group-button:focus-visible {
+    outline: 2px solid $motion-primary;
+    outline-offset: 1px;
+}
+
+.desktop-layout .shape-group-button.is-active,
+.desktop-layout .shape-group-button.is-active:hover {
+    color: $accent-foreground;
+    background: $motion-primary;
+}
+
+@container paint-tools (max-height: $short-rail) {
+    .desktop-layout .mode-selector {
+        display: grid;
+        width: calc(2 * $tool + 8px);
+        grid-template-columns: repeat(2, $tool);
+        grid-auto-rows: minmax($tool-min, $tool);
+        align-content: start;
+    }
+
+    .desktop-layout .shape-group {
+        grid-column: 1 / -1;
+    }
+
+    .desktop-layout .shape-group-button {
+        width: 100%;
+    }
+}
+
+.desktop-layout[dir] .shape-popover {
+    top: auto;
+    right: auto;
+    bottom: -3px;
+    left: calc(100% + 3px + .25rem);
+    grid-auto-flow: row;
+    grid-auto-rows: $tool;
+    grid-template-rows: none;
+    grid-template-columns: $tool;
+    gap: 2px;
+    padding: 3px;
+    transform: none;
+}
+
+.desktop-layout[dir="rtl"] .shape-popover {
+    right: calc(100% + 3px + .25rem);
+    left: auto;
+}
+
+.desktop-layout .canvas-controls {
+    height: auto;
+    min-height: $control;
+    flex-wrap: wrap;
+    margin-top: .625rem;
+    align-items: center;
+    gap: .5rem .75rem;
+}
+
+.format-switch {
+    display: inline-flex;
+    flex: 0 0 auto;
+    gap: 2px;
+    padding: 2px;
+    border-radius: .625rem;
+    background: $ui-soft;
+}
+
+.format-option {
+    height: 2rem;
+    margin: 0;
+    padding: 0 .75rem;
+    border: 0;
+    border-radius: .5rem;
+    background: transparent;
+    color: $text-primary;
+    font: inherit;
+    font-size: .75rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.format-option:hover {
+    background: $accent-soft;
+}
+
+.format-option:focus-visible {
+    outline: 2px solid $motion-primary;
+    outline-offset: 1px;
+}
+
+.format-option.is-selected,
+.format-option.is-selected:hover {
+    background: $ui-surface;
+    color: $accent-text;
+    font-weight: 700;
+    box-shadow: 0 1px 2px $shadow-soft;
+    cursor: default;
+}
+
+.desktop-layout .zoom-controls {
+    flex: 0 0 auto;
+    margin: 0;
+}
+
+.desktop-layout .viewport-controls {
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border-radius: .625rem;
+    background: $ui-soft;
+}
+
+.desktop-layout[dir] .viewport-controls .button-group-button {
+    display: inline-flex;
+    min-width: 2rem;
+    height: 2rem;
+    box-sizing: border-box;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 0;
+    border-radius: .5rem;
+    color: $text-primary;
+}
+
+.desktop-layout .viewport-controls .button-group-button:hover {
+    background: $accent-soft;
+    color: $accent-text;
+}
+
+.desktop-layout .viewport-controls .button-group-button-icon {
+    width: 1.125rem;
+    height: 1.125rem;
+}
+
+.desktop-layout[dir] .viewport-controls .zoom-readout {
+    min-width: 3.25rem;
+    padding: 0 .25rem;
+    font-size: .75rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+$phone-gap: .375rem;
+$phone-control: 2.25rem;
+$phone-tool: 2.5rem;
+$scrollbar-room: 12px;
+$floating-shadow: 0 2px 12px rgba(0, 0, 0, .2);
+
+.phone-layout {
+    min-width: 0;
+    padding: 0;
+}
+
+.phone-bar {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: $phone-gap;
+    padding: $phone-gap;
+}
+
+.phone-bar > :first-child {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.phone-colors {
+    display: flex;
+    flex: 0 0 auto;
+    gap: $phone-gap;
+}
+
+.phone-colors > * {
+    margin: 0 !important;
+}
+
+.phone-layout .top-align-row {
+    min-width: 0;
+    min-height: 0;
+    padding: 0;
+    flex: 1 1 auto;
+    flex-direction: column;
+}
+
+.phone-layout .controls-container {
+    position: relative;
+    order: 1;
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+    flex: 1 1 auto;
+    margin: 0;
+}
+
+.phone-layout .canvas-container {
+    min-width: 0;
+    min-height: 8rem;
+    border: 0;
+    border-radius: 0;
+    overflow: hidden;
+}
+
+.phone-context {
+    position: absolute;
+    top: $phone-gap;
+    left: $phone-gap;
+    z-index: 2;
+    display: flex;
+    max-width: calc(100% - 2 * $phone-gap - $scrollbar-room);
+    flex-wrap: wrap;
+    align-items: center;
+    gap: $phone-gap;
+    padding: .25rem;
+    border-radius: .75rem;
+    background: $ui-background;
+    box-shadow: $floating-shadow;
+}
+
+[dir="rtl"] .phone-context {
+    right: $phone-gap;
+    left: auto;
+}
+
+.phone-context:empty,
+.phone-context:not(:has(input, button, img, svg)) {
+    display: none;
+}
+
+.phone-context > *,
+.phone-mode-tools {
+    margin: 0 !important;
+}
+
+.phone-layout .canvas-controls {
+    position: absolute;
+    right: calc($phone-gap + $scrollbar-room);
+    bottom: calc($phone-gap + $scrollbar-room);
+    left: $phone-gap;
+    height: auto;
+    margin: 0;
+    align-items: center;
+    gap: $phone-gap;
+    pointer-events: none;
+}
+
+.phone-layout .canvas-controls > * {
+    pointer-events: auto;
+}
+
+.phone-layout .bitmap-button {
+    min-width: 0;
+    height: $phone-control;
+    min-height: 0;
+    flex: 0 1 auto;
+    padding: 0 .75rem;
+    border: 0;
+    border-radius: calc($phone-control / 2);
+    background: $ui-background;
+    box-shadow: $floating-shadow;
+}
+
+.phone-layout .bitmap-button:hover {
+    color: $text-primary;
+}
+
+.phone-layout .zoom-controls {
+    flex: 0 0 auto;
+    margin: 0;
+}
+
+.phone-layout .viewport-controls {
+    display: flex;
+    overflow: hidden;
+    border-radius: calc($phone-control / 2);
+    background: $ui-background;
+    box-shadow: $floating-shadow;
+}
+
+.phone-layout .viewport-controls .button-group-button,
+[dir="ltr"] .phone-layout .viewport-controls .button-group-button,
+[dir="rtl"] .phone-layout .viewport-controls .button-group-button {
+    display: inline-grid;
+    width: $phone-control;
+    height: $phone-control;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    place-items: center;
+}
+
+.phone-layout .button-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.phone-layout .tool-strip-panel {
+    display: block;
+    order: 2;
+    flex: 0 0 auto;
+    padding: $phone-gap;
+}
+
+.phone-layout .tool-strip-panel .mode-selector {
+    display: grid;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none;
+    position: static;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-template-rows: $phone-tool;
+    gap: $phone-gap;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+.shape-group {
+    position: relative;
+    display: flex;
+    align-items: stretch;
+}
+
+.shape-group-button {
+    display: grid;
+    width: 100%;
+    height: $phone-tool;
+    padding: 0;
+    border: 0;
+    border-radius: .25rem;
+    place-items: center;
+    color: $text-primary;
+    background: transparent;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.shape-group-button.is-active {
+    color: white;
+    background: $motion-primary;
+}
+
+.shape-popover {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + $phone-gap + .25rem);
+    z-index: 20;
+    display: none;
+    grid-auto-flow: column;
+    grid-auto-columns: $phone-tool;
+    grid-template-rows: $phone-tool;
+    gap: $phone-gap;
+    padding: $phone-gap;
+    border-radius: .75rem;
+    background: $ui-background;
+    box-shadow: $floating-shadow;
+}
+
+[dir="rtl"] .shape-popover {
+    right: auto;
+    left: 0;
+}
+
+.shape-popover.is-open {
+    display: grid;
 }
 
 .text-area {

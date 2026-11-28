@@ -3,6 +3,8 @@
 import paper from '@turbowarp/paper';
 import {hideGuideLayers, showGuideLayers, getRaster} from '../helper/layer';
 import {getSelectedLeafItems} from '../helper/selection';
+import {getHitBounds} from '../helper/bitmap';
+import {rememberCleanSnapshot, restoreCleanSnapshot} from '../helper/canvas-noise';
 import Formats, {isVector, isBitmap} from '../lib/format';
 import log from '../log/log';
 
@@ -16,10 +18,14 @@ const performSnapshot = function (dispatchPerformSnapshot, format) {
         log.error('Format must be specified.');
     }
     const guideLayers = hideGuideLayers();
-    dispatchPerformSnapshot({
+    const snapshot = {
         json: paper.project.exportJSON({asString: false}),
         paintEditorFormat: format
-    });
+    };
+    if (isBitmap(format)) {
+        rememberCleanSnapshot(snapshot, getRaster(), getHitBounds);
+    }
+    dispatchPerformSnapshot(snapshot);
     showGuideLayers(guideLayers);
 };
 
@@ -34,6 +40,7 @@ const _restore = function (entry, setSelectedItems, onUpdateImage, isBitmapMode)
         }
     }
     paper.project.importJSON(entry.json);
+    restoreCleanSnapshot(entry);
     setSelectedItems();
 
     // Ensure that all rasters are loaded before updating storage with new image data.
@@ -85,6 +92,15 @@ const performRedo = function (undoState, dispatchPerformRedo, setSelectedItems, 
     }
 };
 
+const performRestore = function (savedState, dispatchPerformRestore, setSelectedItems, onUpdateImage) {
+    const state = savedState && savedState.stack[savedState.pointer];
+    if (!state) return;
+    _restore(state, setSelectedItems, onUpdateImage, isBitmap(state.paintEditorFormat));
+    const format = isVector(state.paintEditorFormat) ? Formats.VECTOR_SKIP_CONVERT :
+        isBitmap(state.paintEditorFormat) ? Formats.BITMAP_SKIP_CONVERT : null;
+    dispatchPerformRestore(format);
+};
+
 const shouldShowUndo = function (undoState) {
     return undoState.pointer > 0;
 };
@@ -97,6 +113,7 @@ export {
     performSnapshot,
     performUndo,
     performRedo,
+    performRestore,
     shouldShowUndo,
     shouldShowRedo
 };

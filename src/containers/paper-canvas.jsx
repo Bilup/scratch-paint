@@ -7,13 +7,14 @@ import Formats from '../lib/format';
 import log from '../log/log';
 
 import {performSnapshot} from '../helper/undo';
+import {forgetCleanSnapshots, getCleanExport} from '../helper/canvas-noise';
 import {undoSnapshot, clearUndoState} from '../reducers/undo';
 import {isGroup, ungroupItems} from '../helper/group';
 import {clearRaster, convertBackgroundGuideLayer, getRaster, setupLayers, updateTheme} from '../helper/layer';
 import {clearSelectedItems} from '../reducers/selected-items';
 import {
     ART_BOARD_WIDTH, ART_BOARD_HEIGHT, CENTER, MAX_WORKSPACE_BOUNDS,
-    clampViewBounds, resetZoom, setWorkspaceBounds, zoomToFit, resizeCrosshair
+    clampViewBounds, isViewRotated, resetZoom, setWorkspaceBounds, zoomToFit, resizeCrosshair
 } from '../helper/view';
 import {ensureClockwise, scaleWithStrokes} from '../helper/math';
 import {clearHoveredItem} from '../reducers/hover';
@@ -22,6 +23,7 @@ import {changeFormat} from '../reducers/format';
 import {updateViewBounds} from '../reducers/view-bounds';
 import {saveZoomLevel, setZoomLevelId} from '../reducers/zoom-levels';
 import {setImportingImage} from '../lib/tw-is-importing-image';
+import fixSvgGradients from '../lib/fix-svg-gradients';
 
 import styles from './paper-canvas.css';
 
@@ -36,12 +38,17 @@ class PaperCanvas extends React.Component {
             'maybeZoomToFit',
             'switchCostume',
             'onViewResize',
+            'onCanvasResize',
             'recalibrateSize'
         ]);
     }
     componentDidMount () {
         paper.setup(this.canvas);
         paper.view.on('resize', this.onViewResize);
+        if (typeof ResizeObserver !== 'undefined') {
+            this.resizeObserver = new ResizeObserver(this.onCanvasResize);
+            this.resizeObserver.observe(this.canvas);
+        }
         resetZoom();
         if (this.props.zoomLevelId) {
             this.props.setZoomLevelId(this.props.zoomLevelId);
@@ -66,13 +73,14 @@ class PaperCanvas extends React.Component {
         setupLayers(this.props.format);
         updateTheme(this.props.theme);
         this.importImage(
-            this.props.imageFormat, this.props.image, this.props.rotationCenterX, this.props.rotationCenterY);
+            this.props.imageFormat, this.props.image, this.props.rotationCenterX, this.props.rotationCenterY,
+            this.props.imageId);
     }
     componentWillReceiveProps (newProps) {
         if (this.props.imageId !== newProps.imageId) {
             this.switchCostume(newProps.imageFormat, newProps.image,
                 newProps.rotationCenterX, newProps.rotationCenterY,
-                this.props.zoomLevelId, newProps.zoomLevelId);
+                this.props.zoomLevelId, newProps.zoomLevelId, newProps.imageId);
         }
         if (this.props.format !== newProps.format) {
             this.recalibrateSize();
@@ -83,6 +91,10 @@ class PaperCanvas extends React.Component {
         }
     }
     componentWillUnmount () {
+        if (this.resizeObserver) {
+            this.resizeObserver.disconnect();
+            this.resizeObserver = null;
+        }
         this.clearQueuedImport();
         // shouldZoomToFit means the zoom level hasn't been initialized yet
         if (!this.shouldZoomToFit) {
@@ -101,7 +113,7 @@ class PaperCanvas extends React.Component {
             this.queuedImageToLoad = null;
         }
     }
-    switchCostume (format, image, rotationCenterX, rotationCenterY, oldZoomLevelId, newZoomLevelId) {
+    switchCostume (format, image, rotationCenterX, rotationCenterY, oldZoomLevelId, newZoomLevelId, imageId) {
         if (oldZoomLevelId && oldZoomLevelId !== newZoomLevelId) {
             this.props.saveZoomLevel();
         }
@@ -113,11 +125,12 @@ class PaperCanvas extends React.Component {
             }
             this.props.setZoomLevelId(newZoomLevelId);
         }
+        if (isViewRotated()) paper.view.rotation = 0;
         this.props.clearUndo();
         this.props.clearSelectedItems();
         this.props.clearHoveredItem();
         this.props.clearPasteOffset();
-        this.importImage(format, image, rotationCenterX, rotationCenterY);
+        this.importImage(format, image, rotationCenterX, rotationCenterY, imageId);
     }
     clearPaperCanvas () {
         for (const layer of paper.project.layers) {
@@ -130,7 +143,7 @@ class PaperCanvas extends React.Component {
             }
         }
     }
-    importImage (format, image, rotationCenterX, rotationCenterY) {
+    importImage (format, image, rotationCenterX, rotationCenterY, imageId) {
         // Stop any in-progress imports
         this.clearQueuedImport();
 
@@ -170,7 +183,7 @@ class PaperCanvas extends React.Component {
                 }
 
                 getRaster().drawImage(
-                    imgElement,
+                    getCleanExport(imageId, imgElement, rotationCenterX, rotationCenterY) || imgElement,
                     (ART_BOARD_WIDTH / 2) - rotationCenterX,
                     (ART_BOARD_HEIGHT / 2) - rotationCenterY);
 
@@ -193,6 +206,9 @@ class PaperCanvas extends React.Component {
     maybeZoomToFit (isBitmapMode) {
         if (this.shouldZoomToFit instanceof paper.Matrix) {
             paper.view.matrix = this.shouldZoomToFit;
+            if (isViewRotated()) paper.view.rotation = 0;
+            setWorkspaceBounds(true);
+            clampViewBounds();
             this.props.updateViewBounds(paper.view.matrix);
             resizeCrosshair();
         } else if (this.shouldZoomToFit === true) {
@@ -223,6 +239,7 @@ class PaperCanvas extends React.Component {
         // correctly.
         const parser = new DOMParser();
         const svgDom = parser.parseFromString(svg, 'text/xml');
+        const parseFailed = svgDom.getElementsByTagName('parsererror').length > 0;
         const viewBox = svgDom.documentElement.attributes.viewBox ?
             svgDom.documentElement.attributes.viewBox.value.match(/\S+/g) : null;
         if (viewBox) {
@@ -233,38 +250,53 @@ class PaperCanvas extends React.Component {
 
         // Paper.js ignores x and y attributes on <text> elements. To fix text positioning,
         // merge x/y into the transform attribute before passing to Paper.js.
-        const textElements = svgDom.querySelectorAll('text');
-        for (const textEl of textElements) {
-            const x = textEl.getAttribute('x');
-            const y = textEl.getAttribute('y');
-            if (x !== null || y !== null) {
-                const existingTransform = textEl.getAttribute('transform') || '';
-                const tx = x !== null ? parseFloat(x) : 0;
-                let ty = y !== null ? parseFloat(y) : 0;
-                // Paper.js internally translates single-line text down by a leading of
-                // 12 * 1.2 = 14.4 (the default font-size before it is set). Compensate so
-                // text doesn't end up shifted too low.
-                if (textEl.childElementCount === 0) {
-                    ty -= 14.4;
+        if (!parseFailed) {
+            const textElements = svgDom.querySelectorAll('text');
+            for (const textEl of textElements) {
+                const x = textEl.getAttribute('x');
+                const y = textEl.getAttribute('y');
+                if (x !== null || y !== null) {
+                    const existingTransform = textEl.getAttribute('transform') || '';
+                    const tx = x !== null ? parseFloat(x) : 0;
+                    let ty = y !== null ? parseFloat(y) : 0;
+                    // Paper.js internally translates single-line text down by a leading of
+                    // 12 * 1.2 = 14.4 (the default font-size before it is set). Compensate so
+                    // text doesn't end up shifted too low.
+                    if (textEl.childElementCount === 0) {
+                        ty -= 14.4;
+                    }
+                    textEl.setAttribute('transform',
+                        `translate(${tx}, ${ty}) ${existingTransform}`.trim());
+                    if (x !== null) textEl.removeAttribute('x');
+                    if (y !== null) textEl.removeAttribute('y');
                 }
-                textEl.setAttribute('transform',
-                    `translate(${tx}, ${ty}) ${existingTransform}`.trim());
-                if (x !== null) textEl.removeAttribute('x');
-                if (y !== null) textEl.removeAttribute('y');
             }
+            fixSvgGradients(svgDom);
         }
-        svg = new XMLSerializer().serializeToString(svgDom);
 
-        paper.project.importSVG(svg, {
+        // Pass the patched DOM when it parsed, otherwise let Paper try the raw source so that a
+        // malformed costume still ends up in the onError path below.
+        const source = parseFailed ? svg : svgDom;
+
+        const {applyMatrix, insertItems} = paper.settings;
+        const onImportFailed = function (error) {
+            paper.settings.applyMatrix = applyMatrix;
+            paper.settings.insertItems = insertItems;
+            log.error('SVG import failed:', error);
+            log.info(svg);
+            setImportingImage(false);
+            paperCanvas.clearPaperCanvas();
+            paperCanvas.props.changeFormat(Formats.VECTOR_SKIP_CONVERT);
+            performSnapshot(paperCanvas.props.undoSnapshot, Formats.VECTOR_SKIP_CONVERT);
+        };
+
+        paper.project.importSVG(source, {
             expandShapes: true,
             insert: false,
+            onError: onImportFailed,
             onLoad: function (item) {
                 if (!item) {
-                    log.error('SVG import failed:');
-                    log.info(svg);
-                    setImportingImage(false);
-                    paperCanvas.props.changeFormat(Formats.VECTOR_SKIP_CONVERT);
-                    performSnapshot(paperCanvas.props.undoSnapshot, Formats.VECTOR_SKIP_CONVERT);
+                    onImportFailed();
                     return;
                 }
 
@@ -344,10 +376,16 @@ class PaperCanvas extends React.Component {
         setWorkspaceBounds(true /* clipEmpty */);
         clampViewBounds();
         // Fix incorrect paper canvas scale on browser zoom reset
-        this.recalibrateSize();
-        this.props.updateViewBounds(paper.view.matrix);
+        this.recalibrateSize(() => {
+            this.props.updateViewBounds(paper.view.matrix);
+        });
     }
-    recalibrateSize (callback) {
+    onCanvasResize () {
+        this.recalibrateSize(() => {
+            this.props.updateViewBounds(paper.view.matrix);
+        }, true);
+    }
+    recalibrateSize (callback, keepCenter) {
         // Sets the size that Paper thinks the canvas is to the size the canvas element actually is.
         // When these are out of sync, the mouse events in the paint editor don't line up correctly.
         return window.setTimeout(() => {
@@ -360,7 +398,16 @@ class PaperCanvas extends React.Component {
             const elemSize = paper.DomElement.getSize(paper.view.element);
             elemSize.width = Math.round(elemSize.width);
             elemSize.height = Math.round(elemSize.height);
-            paper.view.setViewSize(elemSize);
+            if (elemSize.width > 0 && elemSize.height > 0) {
+                const viewSize = paper.view.viewSize;
+                const resized = viewSize.width !== elemSize.width || viewSize.height !== elemSize.height;
+                const center = keepCenter && resized ? new paper.Point(paper.view.center.x, paper.view.center.y) : null;
+                paper.view.setViewSize(elemSize);
+                if (center) {
+                    paper.view.center = center;
+                    clampViewBounds();
+                }
+            }
 
             if (callback) callback();
         }, 0);
@@ -421,6 +468,7 @@ const mapDispatchToProps = dispatch => ({
         dispatch(undoSnapshot(snapshot));
     },
     clearUndo: () => {
+        forgetCleanSnapshots();
         dispatch(clearUndoState());
     },
     clearSelectedItems: () => {

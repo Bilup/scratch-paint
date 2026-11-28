@@ -30,7 +30,7 @@ const createCanvas = function (width, height) {
     const canvas = document.createElement('canvas');
     canvas.width = width ? width : ART_BOARD_WIDTH;
     canvas.height = height ? height : ART_BOARD_HEIGHT;
-    canvas.getContext('2d', { willReadFrequently: true }).imageSmoothingEnabled = false;
+    canvas.getContext('2d', {willReadFrequently: true}).imageSmoothingEnabled = false;
     return canvas;
 };
 
@@ -40,7 +40,7 @@ const clearRaster = function () {
     
     // Generate blank raster
     const raster = new paper.Raster(createCanvas());
-    raster.canvas.getContext('2d', { willReadFrequently: true }).imageSmoothingEnabled = false;
+    raster.canvas.getContext('2d', {willReadFrequently: true}).imageSmoothingEnabled = false;
     raster.parent = layer;
     raster.guide = true;
     raster.locked = true;
@@ -141,23 +141,23 @@ const showGuideLayers = function (guideLayers) {
     const outlineLayer = guideLayers.outlineLayer;
     const guideLayer = guideLayers.guideLayer;
     const rasterLayer = guideLayers.rasterLayer;
-    if (rasterLayer && !rasterLayer.index) {
+    if (rasterLayer && rasterLayer.index == null) {
         paper.project.addLayer(rasterLayer);
         rasterLayer.sendToBack();
     }
-    if (!backgroundGuideLayer.index) {
+    if (backgroundGuideLayer.index == null) {
         paper.project.addLayer(backgroundGuideLayer);
         backgroundGuideLayer.sendToBack();
     }
-    if (!dragCrosshairLayer.index) {
+    if (dragCrosshairLayer.index == null) {
         paper.project.addLayer(dragCrosshairLayer);
         dragCrosshairLayer.bringToFront();
     }
-    if (!outlineLayer.index) {
+    if (outlineLayer.index == null) {
         paper.project.addLayer(outlineLayer);
         outlineLayer.bringToFront();
     }
-    if (!guideLayer.index) {
+    if (guideLayer.index == null) {
         paper.project.addLayer(guideLayer);
         guideLayer.bringToFront();
     }
@@ -180,10 +180,10 @@ const _makeRasterLayer = function () {
     return rasterLayer;
 };
 
-const BACKGROUND_LIGHT = '#FFFFFF';
-const BACKGROUND_TILE_LIGHT = '#D9E3F2';
-const BACKGROUND_DARK = '#111';
-const BACKGROUND_TILE_DARK = '#222';
+const BACKGROUND_LIGHT = '#F7F9FC';
+const BACKGROUND_TILE_LIGHT = '#E9EEF5';
+const BACKGROUND_DARK = '#202124';
+const BACKGROUND_TILE_DARK = '#292B30';
 
 const _makeBackgroundPaper = function (width, height, opacity) {
     // creates a checkerboard path of width * height squares in color on white
@@ -207,13 +207,13 @@ const _makeBackgroundPaper = function (width, height, opacity) {
     const vRect = new paper.Shape.Rectangle(
         new paper.Point(0, 0),
         new paper.Point(ART_BOARD_WIDTH / CHECKERBOARD_SIZE, ART_BOARD_HEIGHT / CHECKERBOARD_SIZE));
-    vRect.fillColor = BACKGROUND_LIGHT;
+    vRect.fillColor = new paper.Color(BACKGROUND_LIGHT);
     vRect.guide = true;
     vRect.locked = true;
     vRect.position = CENTER;
     const vPath = new paper.Path(pathPoints);
     vPath.fillRule = 'evenodd';
-    vPath.fillColor = BACKGROUND_TILE_LIGHT;
+    vPath.fillColor = new paper.Color(BACKGROUND_TILE_LIGHT);
     vPath.opacity = opacity;
     vPath.guide = true;
     vPath.locked = true;
@@ -283,33 +283,33 @@ const _makeDragCrosshairLayer = function () {
 };
 
 const OUTLINE_INNER_LIGHT = '#FFFFFF';
-const OUTLINE_OUTER_LIGHT = '#4280D7';
+const OUTLINE_OUTER_LIGHT = '#6D9EE8';
 const OUTLINE_INNER_DARK = '#555555';
 
 const _makeOutlineLayer = function () {
     const outlineLayer = new paper.Layer();
     const whiteRect = new paper.Shape.Rectangle(ART_BOARD_BOUNDS.expand(1));
     whiteRect.strokeWidth = 2;
-    whiteRect.strokeColor = OUTLINE_INNER_LIGHT;
+    whiteRect.strokeColor = new paper.Color(OUTLINE_INNER_LIGHT);
     setGuideItem(whiteRect);
     const blueRect = new paper.Shape.Rectangle(ART_BOARD_BOUNDS.expand(5));
     blueRect.strokeWidth = 2;
     blueRect.strokeColor = OUTLINE_OUTER_LIGHT;
-    blueRect.opacity = 0.25;
+    blueRect.opacity = 0.55;
     setGuideItem(blueRect);
     outlineLayer.data.isOutlineLayer = true;
     return outlineLayer;
 };
 
-const WORKSPACE_BOUNDS_LIGHT = '#ECF1F9';
-const WORKSPACE_BOUNDS_DARK = '#333';
+const WORKSPACE_BOUNDS_LIGHT = '#EEF2F7';
+const WORKSPACE_BOUNDS_DARK = '#191A1D';
 
 const _makeBackgroundGuideLayer = function (format) {
     const guideLayer = new paper.Layer();
     guideLayer.locked = true;
     
     const vWorkspaceBounds = new paper.Shape.Rectangle(MAX_WORKSPACE_BOUNDS);
-    vWorkspaceBounds.fillColor = WORKSPACE_BOUNDS_LIGHT;
+    vWorkspaceBounds.fillColor = new paper.Color(WORKSPACE_BOUNDS_LIGHT);
     vWorkspaceBounds.position = CENTER;
 
     // Add 1 to the height because it's an odd number otherwise, and we want it to be even
@@ -317,7 +317,7 @@ const _makeBackgroundGuideLayer = function (format) {
     const vBackground = _makeBackgroundPaper(
         MAX_WORKSPACE_BOUNDS.width / CHECKERBOARD_SIZE,
         (MAX_WORKSPACE_BOUNDS.height / CHECKERBOARD_SIZE) + 1,
-        0.55);
+        0.42);
     vBackground.position = CENTER;
     vBackground.scaling = new paper.Point(CHECKERBOARD_SIZE, CHECKERBOARD_SIZE);
 
@@ -330,7 +330,7 @@ const _makeBackgroundGuideLayer = function (format) {
     const bitmapBackground = _makeBackgroundPaper(
         ART_BOARD_WIDTH / CHECKERBOARD_SIZE,
         ART_BOARD_HEIGHT / CHECKERBOARD_SIZE,
-        0.55);
+        0.42);
     bitmapBackground.position = CENTER;
     bitmapBackground.scaling = new paper.Point(CHECKERBOARD_SIZE, CHECKERBOARD_SIZE);
     bitmapBackground.guide = true;
@@ -348,18 +348,20 @@ const _makeBackgroundGuideLayer = function (format) {
 const updateTheme = function (theme) {
     const isDark = theme === 'dark';
 
+    // These styles can change before Paper draws or reads them. Store Color
+    // objects so its setter can invalidate the previous colour's canvas cache.
     const backgroundGuideLayer = getBackgroundGuideLayer();
     const bitmapChildren = backgroundGuideLayer.bitmapBackground.children;
-    bitmapChildren[0].fillColor = isDark ? BACKGROUND_DARK : BACKGROUND_LIGHT;
-    bitmapChildren[1].fillColor = isDark ? BACKGROUND_TILE_DARK : BACKGROUND_TILE_LIGHT;
+    bitmapChildren[0].fillColor = new paper.Color(isDark ? BACKGROUND_DARK : BACKGROUND_LIGHT);
+    bitmapChildren[1].fillColor = new paper.Color(isDark ? BACKGROUND_TILE_DARK : BACKGROUND_TILE_LIGHT);
 
     const vectorChildren = backgroundGuideLayer.vectorBackground.children;
-    vectorChildren[0].fillColor = isDark ? WORKSPACE_BOUNDS_DARK : WORKSPACE_BOUNDS_LIGHT;
-    vectorChildren[1].children[0].fillColor = isDark ? BACKGROUND_DARK : BACKGROUND_LIGHT;
-    vectorChildren[1].children[1].fillColor = isDark ? BACKGROUND_TILE_DARK : BACKGROUND_TILE_LIGHT;
+    vectorChildren[0].fillColor = new paper.Color(isDark ? WORKSPACE_BOUNDS_DARK : WORKSPACE_BOUNDS_LIGHT);
+    vectorChildren[1].children[0].fillColor = new paper.Color(isDark ? BACKGROUND_DARK : BACKGROUND_LIGHT);
+    vectorChildren[1].children[1].fillColor = new paper.Color(isDark ? BACKGROUND_TILE_DARK : BACKGROUND_TILE_LIGHT);
 
     const outlineLayer = getOutlineLayer();
-    outlineLayer.children[0].strokeColor = isDark ? OUTLINE_INNER_DARK : OUTLINE_INNER_LIGHT;
+    outlineLayer.children[0].strokeColor = new paper.Color(isDark ? OUTLINE_INNER_DARK : OUTLINE_INNER_LIGHT);
 };
 
 const setupLayers = function (format) {

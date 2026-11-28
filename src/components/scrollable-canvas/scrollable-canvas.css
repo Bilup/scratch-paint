@@ -38,3 +38,7 @@ $scrollbar-padding: 4px;
     height: calc($scrollbar-size + $scrollbar-padding);
     padding-bottom: $scrollbar-padding;
 }
+
+.vertical-scrollbar-hitbox, .horizontal-scrollbar-hitbox {
+    touch-action: none;
+}

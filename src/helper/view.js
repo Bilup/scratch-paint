@@ -88,7 +88,18 @@ const setWorkspaceBounds = clipEmpty => {
     _workspaceBounds = new paper.Rectangle(left, top, right - left, bottom - top);
 };
 
+const ROTATION_EPSILON = 0.01;
+
+const isViewRotated = () => Math.abs(paper.project.view.rotation || 0) > ROTATION_EPSILON;
+
 const clampViewBounds = () => {
+    if (isViewRotated()) {
+        const center = paper.project.view.center;
+        const x = Math.min(Math.max(center.x, _workspaceBounds.left), _workspaceBounds.right);
+        const y = Math.min(Math.max(center.y, _workspaceBounds.top), _workspaceBounds.bottom);
+        if (x !== center.x || y !== center.y) paper.project.view.center = new paper.Point(x, y);
+        return;
+    }
     const {left, right, top, bottom} = paper.project.view.bounds;
     if (left < _workspaceBounds.left) {
         paper.project.view.scrollBy(new paper.Point(_workspaceBounds.left - left, 0));
@@ -155,6 +166,7 @@ const zoomOnSelection = deltaZoom => {
 };
 
 const resetZoom = () => {
+    if (isViewRotated()) paper.project.view.rotation = 0;
     paper.project.view.zoom = .5;
     setWorkspaceBounds(true /* clipEmpty */);
     resizeCrosshair();
@@ -184,7 +196,7 @@ const getActionBounds = isBitmap => {
     };
 };
 
-const zoomToFit = isBitmap => {
+const zoomToFit = (isBitmap, includeArtboard = false) => {
     resetZoom();
     let bounds;
     if (isBitmap) {
@@ -199,18 +211,23 @@ const zoomToFit = isBitmap => {
             }
         }
     }
+    if (includeArtboard) {
+        bounds = bounds ? bounds.unite(ART_BOARD_BOUNDS) : ART_BOARD_BOUNDS;
+    }
     if (bounds && bounds.width && bounds.height) {
         const canvas = paper.view.element;
+        const paddingPercent = includeArtboard ? 6 : PADDING_PERCENT;
         // Ratio of (sprite length plus padding on all sides) to viewport length.
         let ratio = paper.view.zoom *
             Math.max(
-                bounds.width * (1 + (2 * PADDING_PERCENT / 100)) / canvas.clientWidth,
-                bounds.height * (1 + (2 * PADDING_PERCENT / 100)) / canvas.clientHeight);
-        // Clamp ratio
-        ratio = Math.max(Math.min(1, ratio), MIN_RATIO);
-        if (ratio < 1) {
+                bounds.width * (1 + (2 * paddingPercent / 100)) / canvas.clientWidth,
+                bounds.height * (1 + (2 * paddingPercent / 100)) / canvas.clientHeight);
+        // The mobile artboard fit may zoom out far enough to show the full costume boundary.
+        // The standard fit behavior preserves the existing zoom-in-only interaction.
+        ratio = includeArtboard ? Math.max(ratio, MIN_RATIO) : Math.max(Math.min(1, ratio), MIN_RATIO);
+        if (includeArtboard || ratio < 1) {
             paper.view.center = bounds.center;
-            paper.view.zoom = paper.view.zoom / ratio;
+            paper.view.zoom = Math.max(OUTERMOST_ZOOM_LEVEL, paper.view.zoom / ratio);
             resizeCrosshair();
             clampViewBounds();
         }
@@ -235,6 +252,7 @@ export {
     resetZoom,
     setWorkspaceBounds,
     getWorkspaceBounds,
+    isViewRotated,
     resizeCrosshair,
     zoomOnSelection,
     zoomOnFixedPoint,

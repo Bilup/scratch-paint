@@ -25,8 +25,21 @@ const colorToBackground = (color, color2, gradientType) => {
 
 const ColorButtonComponent = props => (
     <div
-        className={styles.colorButton}
+        aria-label={props.label}
+        className={classNames(styles.colorButton, {
+            [styles.modCompact]: props.compact
+        })}
+        aria-disabled={props.disabled ? 'true' : null}
+        role="button"
+        tabIndex={props.disabled ? null : 0}
+        title={props.label}
         onClick={props.onClick}
+        onKeyDown={event => { // eslint-disable-line react/jsx-no-bind
+            if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                props.onClick(event);
+            }
+        }}
     >
         <div
             className={classNames(styles.colorButtonSwatch, {
@@ -57,12 +70,16 @@ const ColorButtonComponent = props => (
 ColorButtonComponent.propTypes = {
     color: PropTypes.string,
     color2: PropTypes.string,
+    compact: PropTypes.bool,
+    disabled: PropTypes.bool,
     gradientType: PropTypes.oneOf(Object.keys(GradientTypes)).isRequired,
+    label: PropTypes.string,
     onClick: PropTypes.func.isRequired,
     outline: PropTypes.bool.isRequired
 };
 
 ColorButtonComponent.defaultProps = {
+    compact: false,
     outline: false
 };
 

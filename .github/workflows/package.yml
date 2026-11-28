@@ -28,7 +28,7 @@ jobs:
         run: rm -f package-lock.json
 
       - name: Regenerate package-lock.json
-        run: npm i --package-lock-only --ignore-scripts --loglevel verbose
+        run: npm i --package-lock-only --ignore-scripts --legacy-peer-deps --loglevel verbose
 
       - name: Commit and push
         run: |
