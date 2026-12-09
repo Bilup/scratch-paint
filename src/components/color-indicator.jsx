@@ -9,6 +9,13 @@ import Label from './forms/label.jsx';
 
 import GradientTypes from '../lib/gradient-types';
 
+/* The swatch is a toggle, not a one-way "open" button.
+   react-popover only reports an outer action when the click lands outside both the
+   popover body and the trigger element, and the trigger element here is the whole
+   <Label> (Popover uses ReactDOM.findDOMNode(this), which resolves to the first host
+   node of its children). So a click on the swatch can never reach onOuterAction:
+   wiring onClick to onOpenColor alone left the picker impossible to dismiss with the
+   same button that opened it. */
 const ColorIndicatorComponent = props => (
     <InputGroup
         className={props.className}
@@ -38,7 +45,7 @@ const ColorIndicatorComponent = props => (
                     color2={props.color2}
                     gradientType={props.gradientType}
                     label={props.label}
-                    onClick={props.onOpenColor}
+                    onClick={props.colorModalVisible ? props.onCloseColor : props.onOpenColor}
                     outline={props.outline}
                 />
             ) : (
@@ -52,7 +59,7 @@ const ColorIndicatorComponent = props => (
                         disabled={props.disabled}
                         gradientType={props.gradientType}
                         label={props.label}
-                        onClick={props.onOpenColor}
+                        onClick={props.colorModalVisible ? props.onCloseColor : props.onOpenColor}
                         outline={props.outline}
                     />
                 </Label>
