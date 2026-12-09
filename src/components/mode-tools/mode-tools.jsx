@@ -811,7 +811,7 @@ const PhoneModeTools = props => {
             <div className={classNames(props.className, styles.modeTools)}>
                 <Dropdown
                     className={styles.modUnselect}
-                    enterExitTransitionDurationMs={20}
+                    enterExitTransitionDurationMs={180}
                     popoverContent={
                         <InputGroup
                             className={styles.modContextMenu}
@@ -928,7 +928,7 @@ const PhoneModeTools = props => {
                 <InputGroup className={classNames(styles.modDashedBorder, styles.modLabeledIconHeight)}>
                     <Dropdown
                         className={styles.modUnselect}
-                        enterExitTransitionDurationMs={20}
+                        enterExitTransitionDurationMs={180}
                         popoverContent={
                             <InputGroup
                                 className={styles.modContextMenu}
@@ -953,7 +953,7 @@ const PhoneModeTools = props => {
                 <InputGroup className={styles.modLabeledIconHeight}>
                     <Dropdown
                         className={styles.modUnselect}
-                        enterExitTransitionDurationMs={20}
+                        enterExitTransitionDurationMs={180}
                         popoverContent={
                             <InputGroup
                                 className={styles.modContextMenu}
@@ -1294,7 +1294,7 @@ const DesktopModeTools = props => {
         return tools(
             <Dropdown
                 className={classNames(styles.modUnselect, styles.shapeDropdown)}
-                enterExitTransitionDurationMs={20}
+                enterExitTransitionDurationMs={180}
                 popoverContent={
                     <InputGroup
                         className={classNames(styles.modContextMenu, styles.dropItemShapeToolMenu)}

@@ -27,7 +27,7 @@ DisplayFont.propTypes = {
 const ModeToolsComponent = props => (
     <Dropdown
         className={classNames(styles.modUnselect, styles.fontDropdown)}
-        enterExitTransitionDurationMs={60}
+        enterExitTransitionDurationMs={180}
         popoverContent={
             <InputGroup className={styles.fontContextMenu}>
                 <Button

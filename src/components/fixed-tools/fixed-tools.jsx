@@ -172,7 +172,7 @@ const arrangeActions = props => [
 const ArrangeMenu = props => (
     <Dropdown
         className={styles.modUnselect}
-        enterExitTransitionDurationMs={20}
+        enterExitTransitionDurationMs={180}
         popoverContent={
             <InputGroup
                 className={styles.modContextMenu}
