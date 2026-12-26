@@ -19,6 +19,7 @@ import {
 } from '../helper/selection';
 import {HANDLE_RATIO, ensureClockwise} from '../helper/math';
 import {groupItems, ungroupItems} from '../helper/group';
+import {isGroupItem} from '../helper/item';
 import {getRaster} from '../helper/layer';
 import {flipBitmapHorizontal, flipBitmapVertical, selectAllBitmap} from '../helper/bitmap';
 import Formats, {isBitmap} from '../lib/format';
@@ -344,11 +345,29 @@ class ModeTools extends React.Component {
         });
     }
 
+    _collectMergeOperands (item, operands) {
+        if (isGroupItem(item)) {
+            for (const child of item.children) {
+                this._collectMergeOperands(child, operands);
+            }
+        } else if (item.className === 'PointText' || typeof item.unite === 'function') {
+            operands.push(item);
+        }
+    }
+    _getMergeOperands () {
+        const roots = getSelectedRootItems();
+        const operands = [];
+        for (const root of roots) {
+            this._collectMergeOperands(root, operands);
+        }
+        return {roots, operands};
+    }
+    hasMergeableSelection () {
+        return this._getMergeOperands().operands.length >= 2;
+    }
     async handleMergeShape (event, operation = "unite") {
-        const selectedItems = getSelectedRootItems();
+        const {roots, operands: selectedItems} = this._getMergeOperands();
         if (selectedItems.length < 2) {
-            // If nothing or not enough items are selected,
-            // we probably shouldnt select and merge everything
             return;
         }
 
@@ -367,7 +386,8 @@ class ModeTools extends React.Component {
                 }
                 operands.push(operand);
             }
-            if (selectedItems.some(item => !item.isInserted())) return;
+            if (selectedItems.some(item => !item.isInserted()) ||
+                roots.some(item => !item.isInserted())) return;
             if (!['unite', 'intersect', 'subtract', 'exclude'].includes(operation)) operation = 'unite';
             result = operands[0];
             for (let i = 1; i < operands.length; i++) {
@@ -375,12 +395,19 @@ class ModeTools extends React.Component {
                 if (!result) return;
                 temporary.push(result);
             }
-            for (const item of selectedItems) {
-                setItemSelection(item, false);
-                if (!keepOriginals) item.remove();
+            if (!keepOriginals) {
+                if (!roots.includes(result)) {
+                    result.insertAbove(roots[roots.length - 1]);
+                }
+            }
+            for (const root of roots) {
+                if (root === result) continue;
+                setItemSelection(root, false);
+                if (!keepOriginals) root.remove();
             }
             setItemSelection(result, true);
             committed = true;
+            this.props.setSelectedItems(this.props.format);
             this.props.onUpdateImage();
         } catch (error) {
             log.warn('Could not combine the selected shapes:', error);
@@ -521,6 +548,7 @@ class ModeTools extends React.Component {
                 onMaskShape={this.handleMaskShape}
                 onSubtractShape={this.handleSubtractShape}
                 onExcludeShape={this.handleExcludeShape}
+                canMergeShapes={this.hasMergeableSelection()}
                 phone={this.props.phone}
             />
         );
@@ -558,6 +586,8 @@ const mapDispatchToProps = dispatch => ({
         dispatch(setSelectedItems(getSelectedLeafItems(), isBitmap(format)));
     }
 });
+
+export {ModeTools};
 
 export default CopyPasteHOC(connect(
     mapStateToProps,

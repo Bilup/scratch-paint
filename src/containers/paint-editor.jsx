@@ -148,7 +148,12 @@ class PaintEditor extends React.Component {
         if (this.props.format === Formats.VECTOR && isBitmap(prevProps.format)) {
             convertToVector(this.props.clearSelectedItems, this.props.onUpdateImage);
         } else if (isVector(prevProps.format) && this.props.format === Formats.BITMAP) {
-            convertToBitmap(this.props.clearSelectedItems, this.props.onUpdateImage, this.props.fontInlineFn);
+            convertToBitmap(
+                this.props.clearSelectedItems,
+                this.props.onUpdateImage,
+                this.props.fontInlineFn,
+                this.props.customFonts
+            );
         }
     }
     componentWillUnmount () {

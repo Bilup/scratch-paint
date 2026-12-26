@@ -458,9 +458,9 @@ const uint8ToBase64 = function(uint8) {
 /**
  * @returns {string} css for directions to custom fonts, used by <style> in 'convertToBitmap'
  */
-const generateCustomFontsCSS = function() {
-    if (!ReduxStore) return '';
-    const fonts = ReduxStore.getState().scratchPaint.customFonts.filter(f => !f.system);
+const generateCustomFontsCSS = function (customFonts) {
+    const fonts = (customFonts || []).filter(font =>
+        font && !font.system && font.data && font.format);
 
     let fontCSS = '';
     for (const font of fonts) {
@@ -481,7 +481,7 @@ const generateCustomFontsCSS = function() {
     return fontCSS;
 };
 
-const convertToBitmap = function (clearSelectedItems, onUpdateImage, optFontInlineFn) {
+const convertToBitmap = function (clearSelectedItems, onUpdateImage, optFontInlineFn, customFonts) {
     // @todo if the active layer contains only rasters, drawing them directly to the raster layer
     // would be more efficient.
 
@@ -503,7 +503,7 @@ const convertToBitmap = function (clearSelectedItems, onUpdateImage, optFontInli
     // sharkpool here -- this might fix/help it, not 100%
     svg.setAttribute('text-rendering', 'geometricPrecision');
 
-    const customFontCSS = generateCustomFontsCSS();
+    const customFontCSS = generateCustomFontsCSS(customFonts);
     if (customFontCSS) {
         let defs = svg.querySelector('defs');
         if (!defs) {
@@ -1065,6 +1065,7 @@ export {
     getTrimmedRaster,
     drawEllipse,
     forEachLinePoint,
+    generateCustomFontsCSS,
     flipBitmapHorizontal,
     flipBitmapVertical,
     scaleBitmap,

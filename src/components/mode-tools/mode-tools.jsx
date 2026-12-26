@@ -1015,6 +1015,7 @@ const PhoneModeTools = props => {
                                     <React.Fragment>
                                         <Button
                                             className={classNames(styles.modMenuItem, styles.modTopDivider)}
+                                            disabled={!props.canMergeShapes}
                                             onClick={props.onMergeShape}
                                         >
                                             <SquaresUnite className={styles.menuItemIcon} />
@@ -1022,6 +1023,7 @@ const PhoneModeTools = props => {
                                         </Button>
                                         <Button
                                             className={styles.modMenuItem}
+                                            disabled={!props.canMergeShapes}
                                             onClick={props.onMaskShape}
                                         >
                                             <SquaresIntersect className={styles.menuItemIcon} />
@@ -1029,6 +1031,7 @@ const PhoneModeTools = props => {
                                         </Button>
                                         <Button
                                             className={styles.modMenuItem}
+                                            disabled={!props.canMergeShapes}
                                             onClick={props.onSubtractShape}
                                         >
                                             <SquaresSubtract className={styles.menuItemIcon} />
@@ -1036,6 +1039,7 @@ const PhoneModeTools = props => {
                                         </Button>
                                         <Button
                                             className={styles.modMenuItem}
+                                            disabled={!props.canMergeShapes}
                                             onClick={props.onExcludeShape}
                                         >
                                             <SquaresExclude className={styles.menuItemIcon} />
@@ -1408,21 +1412,25 @@ const DesktopModeTools = props => {
                 {flip}
                 <ToolbarGroup>
                     <ToolbarButton
+                        disabled={!props.canMergeShapes}
                         icon={SquaresUnite}
                         title={text(messages.merge)}
                         onClick={props.onMergeShape}
                     />
                     <ToolbarButton
+                        disabled={!props.canMergeShapes}
                         icon={SquaresIntersect}
                         title={text(messages.mask)}
                         onClick={props.onMaskShape}
                     />
                     <ToolbarButton
+                        disabled={!props.canMergeShapes}
                         icon={SquaresSubtract}
                         title={text(messages.subtract)}
                         onClick={props.onSubtractShape}
                     />
                     <ToolbarButton
+                        disabled={!props.canMergeShapes}
                         icon={SquaresExclude}
                         title={text(messages.filter)}
                         onClick={props.onExcludeShape}
@@ -1561,7 +1569,8 @@ ModeToolsComponent.propTypes = {
     onMergeShape: PropTypes.func.isRequired,
     onMaskShape: PropTypes.func.isRequired,
     onSubtractShape: PropTypes.func.isRequired,
-    onExcludeShape: PropTypes.func.isRequired
+    onExcludeShape: PropTypes.func.isRequired,
+    canMergeShapes: PropTypes.bool
 };
 
 PhoneModeTools.propTypes = ModeToolsComponent.propTypes;
